@@ -3,29 +3,29 @@ import https from "https";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import dotenv from "dotenv"
+import dotenv from "dotenv";
 
-// dotenv.config()
+dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const PORT         = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3001;
 const PROXY_SECRET = process.env.PROXY_SECRET || "";
-const NOTION_HOST  = "api.notion.com";
-const DIST_DIR     = path.join(__dirname, "dist");
+const NOTION_HOST = "api.notion.com";
+const DIST_DIR = path.join(__dirname, "dist");
 
 // MIME types for static files
 const MIME = {
   ".html": "text/html",
-  ".js":   "application/javascript",
-  ".css":  "text/css",
-  ".svg":  "image/svg+xml",
-  ".png":  "image/png",
-  ".ico":  "image/x-icon",
+  ".js": "application/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
   ".json": "application/json",
-  ".woff2":"font/woff2",
+  ".woff2": "font/woff2",
   ".woff": "font/woff",
-  ".ttf":  "font/ttf",
+  ".ttf": "font/ttf",
 };
 
 function serveStatic(req, res) {
@@ -39,11 +39,15 @@ function serveStatic(req, res) {
     filePath = path.join(DIST_DIR, "index.html");
   }
 
-  const ext  = path.extname(filePath);
+  const ext = path.extname(filePath);
   const mime = MIME[ext] || "application/octet-stream";
 
   fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(404); res.end("Not found"); return; }
+    if (err) {
+      res.writeHead(404);
+      res.end("Not found");
+      return;
+    }
     res.writeHead(200, { "Content-Type": mime });
     res.end(data);
   });
@@ -52,14 +56,23 @@ function serveStatic(req, res) {
 const server = http.createServer((req, res) => {
   // CORS
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Notion-Version, x-proxy-secret");
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PATCH, DELETE, OPTIONS",
+  );
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, Notion-Version, x-proxy-secret",
+  );
 
-  if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
 
   // ── Notion proxy ──────────────────────────────────────────
   if (req.url.startsWith("/notion/")) {
-
     // Token check
     if (PROXY_SECRET) {
       const token = req.headers["x-proxy-secret"];
@@ -72,7 +85,9 @@ const server = http.createServer((req, res) => {
 
     const notionPath = req.url.replace("/notion/", "/v1/");
     let body = "";
-    req.on("data", (chunk) => { body += chunk; });
+    req.on("data", (chunk) => {
+      body += chunk;
+    });
     req.on("end", () => {
       const options = {
         hostname: NOTION_HOST,
@@ -82,7 +97,9 @@ const server = http.createServer((req, res) => {
         headers: {
           "Content-Type": "application/json",
           "Notion-Version": "2022-06-28",
-          ...(req.headers.authorization ? { Authorization: req.headers.authorization } : {}),
+          ...(req.headers.authorization
+            ? { Authorization: req.headers.authorization }
+            : {}),
           ...(body ? { "Content-Length": Buffer.byteLength(body) } : {}),
         },
       };
@@ -114,5 +131,7 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   console.log(`\n✅ Server running on port ${PORT}`);
   console.log(`   Static: ${DIST_DIR}`);
-  console.log(`   Proxy secret: ${PROXY_SECRET ? "✅ enabled" : "⚠️  not set"}\n`);
+  console.log(
+    `   Proxy secret: ${PROXY_SECRET ? "✅ enabled" : "⚠️  not set"}\n`,
+  );
 });
