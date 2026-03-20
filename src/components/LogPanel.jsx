@@ -15,26 +15,20 @@ export default function LogPanel({ logs }) {
 
   return (
     <div style={{
-      background: "var(--log-bg)",
-      backdropFilter: "blur(20px)",
-      borderRadius: "var(--radius-sm)",
-      padding: "14px 16px",
-      height: "220px",
-      overflowY: "auto",
+      height: "100%", overflowY: "auto",
       fontFamily: "var(--font-mono)",
-      fontSize: "11.5px",
-      lineHeight: "1.8",
-      border: "1px solid rgba(255,255,255,0.06)",
+      fontSize: "11.5px", lineHeight: "1.9",
+      padding: "12px 16px",
     }}>
       {logs.length === 0 ? (
-        <span style={{ color: "var(--log-muted)" }}>— waiting for sync —</span>
+        <div style={{ color: "var(--log-muted)", fontStyle: "italic" }}>— awaiting sync —</div>
       ) : (
         logs.map((log, i) => (
-          <div key={i} style={{ color: typeStyle[log.type] || typeStyle.default, display: "flex", gap: "10px" }}>
-            <span style={{ color: "var(--log-muted)", flexShrink: 0, userSelect: "none" }}>
+          <div key={i} className="slide-in" style={{ color: typeStyle[log.type] || typeStyle.default, display: "flex", gap: "12px", alignItems: "flex-start" }}>
+            <span style={{ color: "var(--log-muted)", flexShrink: 0, userSelect: "none", paddingTop: "1px" }}>
               {String(i + 1).padStart(3, "0")}
             </span>
-            <span>{log.text}</span>
+            <span style={{ wordBreak: "break-word" }}>{log.text}</span>
           </div>
         ))
       )}
