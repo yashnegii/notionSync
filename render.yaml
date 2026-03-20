@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: notion-sync-app
+    runtime: node
+    buildCommand: npm install && npm run build
+    startCommand: node server.js
+    envVars:
+      - key: PROXY_SECRET
+        sync: false
