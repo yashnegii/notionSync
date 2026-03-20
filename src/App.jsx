@@ -494,11 +494,3 @@ export default function App() {
   );
 }
 
-function SectionLabel({ children, action }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-      <span style={{ fontSize: "10px", fontWeight: 700, color: "var(--text-muted)", letterSpacing: "0.1em", textTransform: "uppercase" }}>{children}</span>
-      {action}
-    </div>
-  );
-}
