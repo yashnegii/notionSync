@@ -16,6 +16,7 @@ import {
   Zap,
   ChevronDown,
   RefreshCw,
+  ArrowRight,
 } from "lucide-react";
 import FileTree from "./components/FileTree.jsx";
 import LogPanel from "./components/LogPanel.jsx";
@@ -42,6 +43,52 @@ function loadTracker(p) {
 }
 function saveTracker(p, t) {
   localStorage.setItem(getTrackerKey(p), JSON.stringify(t));
+}
+
+function extractNotionPageId(input) {
+  if (!input) return "";
+  const trimmed = input.trim();
+
+  // If it's a URL
+  if (trimmed.includes("notion.so") || trimmed.includes("notion.site")) {
+    // 1. Try to find the page ID in the query parameters (e.g., p=32charPageId or p=UUID)
+    try {
+      const url = new URL(trimmed);
+      const pParam = url.searchParams.get("p");
+      if (pParam) {
+        const uuidRegex = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
+        if (uuidRegex.test(pParam)) {
+          return pParam;
+        }
+      }
+    } catch (e) {
+      const pRegex = /[?&]p=([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})/i;
+      const pMatch = trimmed.match(pRegex);
+      if (pMatch) {
+        return pMatch[1];
+      }
+    }
+
+    // 2. Otherwise, look at the last path segment (strip query parameters and hash fragments first)
+    const cleanPath = trimmed.split(/[?#]/)[0];
+    const parts = cleanPath.split("/");
+    const lastSegment = parts[parts.length - 1];
+
+    const uuidRegex = /[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}/i;
+    const match = lastSegment.match(uuidRegex);
+    if (match) {
+      return match[0];
+    }
+  }
+
+  // If not a URL or couldn't find in URL structure, search for a UUID or 32-hex string globally in the input
+  const uuidRegexGlobal = /[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}/i;
+  const matchGlobal = trimmed.match(uuidRegexGlobal);
+  if (matchGlobal) {
+    return matchGlobal[0];
+  }
+
+  return trimmed;
 }
 
 // ── Toast ────────────────────────────────────────────────────────────────────
@@ -98,7 +145,7 @@ function Input({
 }) {
   const [focused, setFocused] = useState(false);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
       <label
         style={{
           fontSize: "10.5px",
@@ -122,29 +169,20 @@ function Input({
           placeholder={placeholder}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
+          className="modern-input"
           style={{
-            width: "100%",
-            padding: "9px 12px",
             paddingRight: suffix ? "48px" : "12px",
-            background: "var(--input-bg)",
-            backdropFilter: "blur(12px)",
-            border: `1px solid ${focused ? "var(--input-focus)" : "var(--input-border)"}`,
-            borderRadius: "var(--radius-xs)",
-            color: "var(--text)",
-            fontSize: "12px",
-            fontFamily: "var(--font-mono)",
-            outline: "none",
-            transition: "all 0.2s",
-            boxShadow: focused ? "var(--shadow-glow)" : "none",
           }}
         />
         {suffix && (
           <div
             style={{
               position: "absolute",
-              right: "10px",
+              right: "12px",
               top: "50%",
               transform: "translateY(-50%)",
+              display: "flex",
+              alignItems: "center",
             }}
           >
             {suffix}
@@ -152,7 +190,7 @@ function Input({
         )}
       </div>
       {hint && (
-        <div style={{ fontSize: "10px", color: "var(--text-dim)" }}>{hint}</div>
+        <div style={{ fontSize: "10px", color: "var(--text-muted)", opacity: 0.8 }}>{hint}</div>
       )}
     </div>
   );
@@ -188,7 +226,7 @@ function SectionLabel({ children, action }) {
 // ── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
   const [theme, setTheme] = useState(
-    () => localStorage.getItem(LS.theme) || "light",
+    () => localStorage.getItem(LS.theme) || "dark",
   );
   const [apiKey, setApiKey] = useState(
     () => localStorage.getItem(LS.apiKey) || "",
@@ -376,7 +414,6 @@ export default function App() {
 
       {/* ── HEADER ────────────────────────────────────────────────────── */}
       <header
-        className="glass"
         style={{
           position: "relative",
           zIndex: 10,
@@ -384,49 +421,58 @@ export default function App() {
           alignItems: "center",
           justifyContent: "space-between",
           padding: "0 24px",
-          height: "56px",
-          borderBottom: "1px solid var(--border)",
+          height: "60px",
+          margin: "16px 24px 0 24px",
+          border: "2px solid var(--border)",
+          borderRadius: "50px",
+          background: "var(--panel)",
+          boxShadow: "var(--shadow-sm)",
           flexShrink: 0,
         }}
       >
         {/* Logo */}
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div
             style={{
-              width: "30px",
-              height: "30px",
-              borderRadius: "8px",
-              background: "var(--accent-gradient)",
+              background: "var(--accent-2)",
+              border: "2px solid var(--border)",
+              borderRadius: "20px",
+              padding: "4px 14px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: "0 2px 8px var(--accent-glow)",
+              boxShadow: "2px 2px 0px #000000",
             }}
           >
-            <FileCode size={15} color="#fff" />
-          </div>
-          <div>
-            <div
+            <span
               style={{
+                fontFamily: "var(--font-display)",
+                fontWeight: 900,
                 fontSize: "14px",
-                fontWeight: 700,
-                letterSpacing: "-0.3px",
-                lineHeight: 1,
+                color: "#000000",
+                textTransform: "uppercase",
+                letterSpacing: "-0.02em",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px"
               }}
             >
+              <RefreshCw size={13} color="#000000" className={syncing ? "spin" : ""} style={{ animationDuration: "3s" }} />
               NotionSync
-            </div>
-            <div
-              style={{
-                fontSize: "10px",
-                color: "var(--text-muted)",
-                lineHeight: 1,
-                marginTop: "2px",
-              }}
-            >
-              Java → Notion
-            </div>
+            </span>
           </div>
+          <span
+            style={{
+              fontSize: "10px",
+              fontWeight: 800,
+              color: "var(--text-muted)",
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              display: "none",
+            }}
+          >
+            Java Sync Engine
+          </span>
         </div>
 
         {/* Center — status */}
@@ -437,10 +483,11 @@ export default function App() {
               alignItems: "center",
               gap: "6px",
               background: "var(--panel)",
-              border: "1px solid var(--border)",
+              border: "2px solid var(--border)",
               borderRadius: "20px",
-              padding: "4px 10px",
+              padding: "4px 12px",
               fontSize: "11px",
+              fontWeight: 700,
               color: isConnected ? "var(--success)" : "var(--text-muted)",
             }}
           >
@@ -450,10 +497,9 @@ export default function App() {
                 height: "6px",
                 borderRadius: "50%",
                 background: isConnected ? "var(--success)" : "var(--text-dim)",
-                boxShadow: isConnected ? "0 0 6px var(--success)" : "none",
               }}
             />
-            {isConnected ? "API Connected" : "Not configured"}
+            {isConnected ? "API CONNECTED" : "NOT CONFIGURED"}
           </div>
           {syncing && (
             <div
@@ -461,15 +507,16 @@ export default function App() {
                 display: "flex",
                 alignItems: "center",
                 gap: "6px",
-                background: "var(--warning-bg)",
-                border: "1px solid var(--warning)",
+                background: "var(--accent-2)",
+                border: "2px solid var(--border)",
                 borderRadius: "20px",
-                padding: "4px 10px",
+                padding: "4px 12px",
                 fontSize: "11px",
-                color: "var(--warning)",
+                fontWeight: 700,
+                color: "#000000",
               }}
             >
-              <Loader size={10} className="spin" /> Syncing {progress}%
+              <Loader size={10} className="spin" /> SYNCING {progress}%
             </div>
           )}
           {done && !syncing && notionPageUrl && (
@@ -481,19 +528,20 @@ export default function App() {
                 display: "flex",
                 alignItems: "center",
                 gap: "5px",
-                background: "var(--success-bg)",
-                border: "1px solid var(--success)",
+                background: "var(--accent-2)",
+                border: "2px solid var(--border)",
                 borderRadius: "20px",
-                padding: "4px 10px",
+                padding: "4px 12px",
                 fontSize: "11px",
-                color: "var(--success)",
+                fontWeight: 700,
+                color: "#000000",
                 textDecoration: "none",
-                transition: "opacity 0.15s",
+                transition: "transform 0.15s",
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.8")}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+              onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.03)")}
+              onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
             >
-              <CheckCircle size={10} /> View in Notion <ExternalLink size={9} />
+              <CheckCircle size={10} /> VIEW IN NOTION <ExternalLink size={9} />
             </a>
           )}
         </div>
@@ -505,16 +553,18 @@ export default function App() {
             target="_blank"
             rel="noreferrer"
             className="notion-link"
+            style={{ fontWeight: 700, fontSize: "11px", textTransform: "uppercase" }}
           >
-            Notion API <ExternalLink size={9} />
+            Notion API
           </a>
           <a
             href="https://notion.so"
             target="_blank"
             rel="noreferrer"
             className="notion-link"
+            style={{ fontWeight: 700, fontSize: "11px", textTransform: "uppercase" }}
           >
-            notion.so <ExternalLink size={9} />
+            notion.so
           </a>
           <div
             style={{
@@ -527,21 +577,17 @@ export default function App() {
             onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
             style={{
               background: "var(--panel)",
-              border: "1px solid var(--border)",
-              borderRadius: "8px",
-              padding: "6px 8px",
+              border: "2px solid var(--border)",
+              borderRadius: "50%",
+              width: "32px",
+              height: "32px",
               cursor: "pointer",
               color: "var(--text-secondary)",
               display: "flex",
               alignItems: "center",
-              transition: "all 0.15s",
+              justifyContent: "center",
+              boxShadow: "2px 2px 0px var(--border)",
             }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.borderColor = "var(--border-strong)")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.borderColor = "var(--border)")
-            }
           >
             {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
           </button>
@@ -553,6 +599,11 @@ export default function App() {
         style={{
           flex: 1,
           display: "flex",
+          gap: "24px",
+          padding: "24px",
+          maxWidth: "1440px",
+          width: "100%",
+          margin: "0 auto",
           overflow: "hidden",
           position: "relative",
           zIndex: 1,
@@ -560,15 +611,10 @@ export default function App() {
       >
         {/* ── LEFT PANEL ──────────────────────────────────────────────── */}
         <div
+          className="dashboard-card"
           style={{
-            width: "320px",
+            width: "340px",
             flexShrink: 0,
-            display: "flex",
-            flexDirection: "column",
-            borderRight: "1px solid var(--border)",
-            background: "var(--panel)",
-            backdropFilter: "var(--blur)",
-            overflow: "hidden",
           }}
         >
           {/* Credentials */}
@@ -663,9 +709,9 @@ export default function App() {
                   label="Page ID"
                   icon={Link}
                   value={pageId}
-                  onChange={(e) => setPageId(e.target.value)}
-                  placeholder="32-char page ID"
-                  hint={notionPageUrl ? undefined : "Find in Notion page URL"}
+                  onChange={(e) => setPageId(extractNotionPageId(e.target.value))}
+                  placeholder="32-char page ID or Notion link"
+                  hint={notionPageUrl ? undefined : "Paste page URL or the 32-char ID"}
                   suffix={
                     notionPageUrl && (
                       <a
@@ -722,32 +768,30 @@ export default function App() {
           >
             <SectionLabel>Folder</SectionLabel>
             <label
+              className={`dropzone ${dragOver ? "active" : ""}`}
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "10px",
-                padding: "12px 14px",
-                border: `1.5px dashed ${dragOver ? "var(--accent)" : "var(--input-border)"}`,
-                borderRadius: "var(--radius-sm)",
+                gap: "12px",
+                padding: "14px 16px",
+                borderRadius: "var(--radius-md)",
                 cursor: "pointer",
-                background: dragOver
-                  ? "rgba(99,102,241,0.05)"
-                  : "var(--input-bg)",
-                transition: "all 0.2s",
+                background: fileTree.length ? "rgba(0, 242, 254, 0.02)" : "var(--input-bg)",
               }}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragOver(true);
               }}
               onDragLeave={() => setDragOver(false)}
+              onDrop={() => setDragOver(false)}
             >
               <div
                 style={{
-                  width: "34px",
-                  height: "34px",
-                  borderRadius: "9px",
+                  width: "36px",
+                  height: "36px",
+                  borderRadius: "10px",
                   background: fileTree.length
-                    ? "rgba(245,158,11,0.1)"
+                    ? "rgba(0, 242, 254, 0.1)"
                     : "var(--panel)",
                   border: "1px solid var(--border)",
                   display: "flex",
@@ -759,14 +803,14 @@ export default function App() {
                 <FolderOpen
                   size={16}
                   style={{
-                    color: fileTree.length ? "#f59e0b" : "var(--text-dim)",
+                    color: fileTree.length ? "var(--accent)" : "var(--text-muted)",
                   }}
                 />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
-                    fontSize: "12px",
+                    fontSize: "12.5px",
                     fontWeight: 600,
                     color: fileTree.length
                       ? "var(--text)"
@@ -784,7 +828,7 @@ export default function App() {
                   style={{
                     fontSize: "10px",
                     color: "var(--text-muted)",
-                    marginTop: "1px",
+                    marginTop: "2px",
                   }}
                 >
                   {fileTree.length ? "Click to change" : "Click or drag & drop"}
@@ -923,49 +967,53 @@ export default function App() {
               disabled={syncing || !fileTree.length}
               style={{
                 width: "100%",
-                padding: "12px",
-                background: done
-                  ? "linear-gradient(135deg,#10b981,#059669)"
-                  : syncing
-                    ? "rgba(99,102,241,0.3)"
-                    : "var(--accent-gradient)",
-                color: "#fff",
-                border: "none",
-                borderRadius: "var(--radius-sm)",
-                fontSize: "13px",
-                fontWeight: 600,
+                padding: "12px 24px",
+                background: syncing
+                  ? "var(--text-dim)"
+                  : "var(--accent)",
+                color: "var(--accent-fg)",
+                border: "2px solid var(--border)",
+                borderRadius: "50px",
+                fontSize: "12px",
+                fontWeight: 900,
                 cursor: syncing || !fileTree.length ? "not-allowed" : "pointer",
-                opacity: !fileTree.length && !syncing ? 0.4 : 1,
+                opacity: !fileTree.length && !syncing ? 0.5 : 1,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: "7px",
-                transition: "all 0.2s",
-                letterSpacing: "-0.1px",
-                boxShadow:
-                  !fileTree.length || syncing
-                    ? "none"
-                    : done
-                      ? "0 4px 16px rgba(16,185,129,0.3)"
-                      : "0 4px 16px var(--accent-glow)",
+                gap: "8px",
+                transition: "all 0.15s",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+                boxShadow: syncing || !fileTree.length ? "none" : "3px 3px 0px var(--border)",
+              }}
+              onMouseEnter={(e) => {
+                if (!syncing && fileTree.length) {
+                  e.currentTarget.style.transform = "translate(-2px, -2px)";
+                  e.currentTarget.style.boxShadow = "5px 5px 0px var(--border)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!syncing && fileTree.length) {
+                  e.currentTarget.style.transform = "translate(0, 0)";
+                  e.currentTarget.style.boxShadow = "3px 3px 0px var(--border)";
+                }
               }}
             >
               {syncing ? (
                 <>
-                  <Loader size={13} className="spin" /> Syncing...
+                  <Loader size={12} className="spin" /> SYNCING...
                 </>
               ) : done ? (
-                <>
-                  <CheckCircle size={13} /> Synced!
-                </>
+                "SYNC COMPLETED ✓"
               ) : (
                 <>
-                  <Play size={13} /> Sync to Notion
+                  SYNC CODEBASE <ArrowRight size={12} />
                 </>
               )}
             </button>
 
-            <div style={{ display: "flex", gap: "6px" }}>
+            <div style={{ display: "flex", gap: "8px" }}>
               <button
                 onClick={handleReset}
                 disabled={syncing}
@@ -973,24 +1021,31 @@ export default function App() {
                   flex: 1,
                   padding: "9px",
                   background: "var(--panel)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "var(--radius-xs)",
-                  color: "var(--text-secondary)",
-                  fontSize: "12px",
+                  border: "2px solid var(--border)",
+                  borderRadius: "50px",
+                  color: "var(--text)",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  textTransform: "uppercase",
                   cursor: syncing ? "not-allowed" : "pointer",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "5px",
                   transition: "all 0.15s",
+                  boxShadow: syncing ? "none" : "2px 2px 0px var(--border)",
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = "var(--border-strong)";
-                  e.currentTarget.style.color = "var(--text)";
+                  if (!syncing) {
+                    e.currentTarget.style.transform = "translate(-1px, -1px)";
+                    e.currentTarget.style.boxShadow = "3px 3px 0px var(--border)";
+                  }
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = "var(--border)";
-                  e.currentTarget.style.color = "var(--text-secondary)";
+                  if (!syncing) {
+                    e.currentTarget.style.transform = "translate(0, 0)";
+                    e.currentTarget.style.boxShadow = "2px 2px 0px var(--border)";
+                  }
                 }}
               >
                 <RotateCcw size={11} /> Reset
@@ -1002,27 +1057,36 @@ export default function App() {
                   flex: 1,
                   padding: "9px",
                   background: "var(--panel)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "var(--radius-xs)",
-                  color: "var(--text-secondary)",
-                  fontSize: "12px",
+                  border: "2px solid var(--border)",
+                  borderRadius: "50px",
+                  color: "var(--text)",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  textTransform: "uppercase",
                   cursor: syncing ? "not-allowed" : "pointer",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "5px",
                   transition: "all 0.15s",
+                  boxShadow: syncing ? "none" : "2px 2px 0px var(--border)",
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(239,68,68,0.4)";
-                  e.currentTarget.style.color = "var(--error)";
+                  if (!syncing) {
+                    e.currentTarget.style.transform = "translate(-1px, -1px)";
+                    e.currentTarget.style.boxShadow = "3px 3px 0px var(--border)";
+                    e.currentTarget.style.color = "var(--error)";
+                  }
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = "var(--border)";
-                  e.currentTarget.style.color = "var(--text-secondary)";
+                  if (!syncing) {
+                    e.currentTarget.style.transform = "translate(0, 0)";
+                    e.currentTarget.style.boxShadow = "2px 2px 0px var(--border)";
+                    e.currentTarget.style.color = "var(--text)";
+                  }
                 }}
               >
-                <Trash2 size={11} /> Clear Tracker
+                <Trash2 size={11} /> Clear
               </button>
             </div>
           </div>
@@ -1053,11 +1117,9 @@ export default function App() {
 
         {/* ── RIGHT PANEL ─────────────────────────────────────────────── */}
         <div
+          className="dashboard-card"
           style={{
             flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
           }}
         >
           {/* File tree — top 55% */}
@@ -1066,7 +1128,6 @@ export default function App() {
               flex: "0 0 55%",
               display: "flex",
               flexDirection: "column",
-              borderBottom: "1px solid var(--border)",
               overflow: "hidden",
             }}
           >
@@ -1161,22 +1222,29 @@ export default function App() {
               display: "flex",
               flexDirection: "column",
               overflow: "hidden",
-              background: "var(--log-bg)",
+              padding: "0 20px 20px",
             }}
           >
             <div
+              className="glass"
               style={{
-                padding: "10px 18px 8px",
+                flex: 1,
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexShrink: 0,
-                borderBottom: "1px solid rgba(255,255,255,0.05)",
+                flexDirection: "column",
+                overflow: "hidden",
+                borderRadius: "var(--radius-md)",
+                background: "var(--log-bg)",
+                border: "1px solid rgba(255,255,255,0.05)",
+                boxShadow: "inset 0 4px 20px rgba(0,0,0,0.5)",
               }}
             >
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "8px" }}
-              >
+              {/* Terminal Header */}
+              <div className="terminal-header">
+                <div className="terminal-dots">
+                  <div className="terminal-dot red" />
+                  <div className="terminal-dot yellow" />
+                  <div className="terminal-dot green" />
+                </div>
                 <div
                   style={{
                     width: "6px",
@@ -1186,64 +1254,65 @@ export default function App() {
                       ? "var(--warning)"
                       : done
                         ? "var(--success)"
-                        : "var(--log-muted)",
+                        : "var(--text-muted)",
                     boxShadow: syncing
                       ? "0 0 6px var(--warning)"
                       : done
                         ? "0 0 6px var(--success)"
                         : "none",
+                    marginRight: "4px",
                   }}
                   className={syncing ? "pulse" : ""}
                 />
                 <span
                   style={{
-                    fontSize: "11px",
+                    fontSize: "10.5px",
                     fontWeight: 700,
-                    color: "#3a4060",
-                    letterSpacing: "0.07em",
+                    color: "var(--text-muted)",
+                    letterSpacing: "0.08em",
                     textTransform: "uppercase",
                     fontFamily: "var(--font-mono)",
                   }}
                 >
-                  Sync Log
+                  Sync Console
                 </span>
                 {logs.length > 0 && (
                   <span
                     style={{
                       fontSize: "10px",
-                      color: "#3a4060",
+                      color: "var(--text-muted)",
                       fontFamily: "var(--font-mono)",
+                      marginLeft: "10px",
+                      opacity: 0.7,
                     }}
                   >
-                    {logs.length} entries
+                    ({logs.length} entries)
                   </span>
                 )}
+                {logs.length > 0 && (
+                  <button
+                    onClick={() => setLogs([])}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      color: "var(--text-muted)",
+                      fontSize: "10.5px",
+                      fontFamily: "var(--font-mono)",
+                      marginLeft: "auto",
+                      opacity: 0.8,
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = "var(--error)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+                  >
+                    clear
+                  </button>
+                )}
               </div>
-              {logs.length > 0 && (
-                <button
-                  onClick={() => setLogs([])}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "#3a4060",
-                    fontSize: "10px",
-                    fontFamily: "var(--font-mono)",
-                    transition: "color 0.15s",
-                  }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.color = "var(--log-text)")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.color = "#3a4060")
-                  }
-                >
-                  clear
-                </button>
-              )}
-            </div>
-            <div style={{ flex: 1, overflow: "hidden" }}>
-              <LogPanel logs={logs} />
+              
+              <div style={{ flex: 1, overflow: "hidden" }}>
+                <LogPanel logs={logs} />
+              </div>
             </div>
           </div>
         </div>

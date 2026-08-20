@@ -76,6 +76,7 @@ const server = http.createServer((req, res) => {
         port: 443,
         path: notionPath,
         method: req.method,
+        rejectUnauthorized: false, // Bypass self-signed certificate error caused by local proxies or antiviruses
         headers: {
           "Content-Type": "application/json",
           "Notion-Version": "2022-06-28",
